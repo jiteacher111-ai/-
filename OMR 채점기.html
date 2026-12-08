@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title>기초학력 진단평가 OMR 채점기</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#fff; --ink:#1b2330; --sub:#5b6676; --line:#e2e7ef;
+  --pri:#1f6feb; --pri-weak:#e8f0fe; --ok:#1a7f37; --ok-weak:#e6f4ea; --bad:#cf222e; --bad-weak:#fdecee;
+  --warn:#9a6700; --warn-weak:#fff4d6; --radius:14px;
+  --bar:#3b6fd8; --bar-weak:#dbe6fb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top))}
+.top h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:0;background:transparent;width:38px;height:38px;border-radius:10px;font-size:20px;display:grid;place-items:center}
+.iconbtn:hover{background:var(--bg)}
+main{max-width:980px;margin:0 auto;padding:16px 16px 100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{border-color:#c5cede}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{filter:brightness(1.05)}
+.btn.big{padding:14px 18px;font-size:16px;border-radius:12px}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:default}
+label.f{display:block;font-size:13px;color:var(--sub);margin:0 0 4px;font-weight:600}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+textarea{min-height:120px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr 1fr}}
+.muted{color:var(--sub);font-size:13px}
+.chip{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.examcard{display:flex;gap:14px;align-items:center;cursor:pointer}
+.examcard:hover{border-color:#c5cede}
+.examcard .badge{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+.examcard .meta{flex:1;min-width:0}
+.examcard .meta b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;padding:40px 10px;color:var(--sub)}
+.tabs{display:flex;gap:4px;background:#e9edf4;padding:4px;border-radius:12px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-weight:700;color:var(--sub)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+/* answer key editor */
+.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px}
+.keyrow{display:flex;align-items:center;gap:6px;padding:3px 0}
+.keyrow .qn{width:28px;text-align:right;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+.bub{width:34px;height:34px;border-radius:50%;border:2px solid #9aa6b8;background:#fff;font-weight:700;font-size:14px;color:#6b7686;display:grid;place-items:center;padding:0}
+.bub.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.keyrow input.pt{width:56px;padding:6px 6px;text-align:center;border-radius:8px}
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font-size:12px;color:var(--sub);font-weight:700;position:sticky;top:0;background:#fff;cursor:pointer;user-select:none}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr.click{cursor:pointer}
+.tbl tr.click:hover td{background:#f8fafd}
+.scroll{overflow:auto;max-height:70vh}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:4px}
+.tag.bad{background:var(--bad-weak);color:var(--bad)}
+.tag.warn{background:var(--warn-weak);color:var(--warn)}
+.tag.ok{background:var(--ok-weak);color:var(--ok)}
+.ox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:1px}
+.ox .o{color:var(--ok)} .ox .x{color:var(--bad)} .ox .n{color:#9aa6b8}
+/* stats */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--sub);font-weight:700}
+.tile .v{font-size:24px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:13px;color:var(--sub);font-weight:600}
+.hist{display:flex;align-items:flex-end;gap:2px;height:150px;padding-top:18px;border-bottom:1px solid #c9d1dd}
+.hist .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.hist .b{width:100%;max-width:46px;background:var(--bar);border-radius:4px 4px 0 0;min-height:0}
+.hist .col:hover .b{filter:brightness(1.15)}
+.hist .c{font-size:12px;color:var(--sub);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.histx{display:flex;gap:2px}
+.histx span{flex:1;text-align:center;font-size:11px;color:var(--sub);padding-top:4px}
+.rate{position:relative;height:10px;background:var(--bar-weak);border-radius:5px;min-width:90px;overflow:hidden}
+.rate i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:5px}
+.choice{display:inline-block;min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.choice.key{color:var(--ink);font-weight:800}
+.lowrate td{background:#fff8f8}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:720px){.modal{align-items:center}}
+.sheet{background:#fff;width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+@media (min-width:720px){.sheet{border-radius:18px}}
+.sheet h3{margin:0 0 10px;font-size:18px}
+.review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:720px){.review{grid-template-columns:1fr}}
+.review img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
+.ansedit{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:2px 12px}
+.ansedit .keyrow .bub{width:30px;height:30px;font-size:13px}
+.bub.correct{border-color:var(--ok);background:var(--ok);color:#fff}
+.bub.wrong{border-color:var(--bad);background:var(--bad);color:#fff}
+.bub.keyhint{border-color:var(--ok);color:var(--ok);border-style:dashed}
+.mark{width:18px;font-weight:800;text-align:center}
+.mark.o{color:var(--ok)} .mark.x{color:var(--bad)}
+/* scanner */
+#scanner{position:fixed;inset:0;background:#000;z-index:60;display:none}
+#scanner.on{display:block}
+#scanner video,#scanner canvas.ov{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.scan-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:12px;padding-top:calc(12px + env(safe-area-inset-top));background:linear-gradient(rgba(0,0,0,.6),transparent);color:#fff;z-index:2}
+.scan-top .iconbtn{color:#fff}
+.scan-top .iconbtn:hover{background:rgba(255,255,255,.15)}
+.scan-top b{flex:1;font-size:15px}
+.scan-msg{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap;z-index:2}
+.scan-count{position:absolute;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));background:rgba(0,0,0,.6);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;z-index:2}
+.scan-card{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:14px;z-index:3;display:none;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.scan-card.on{display:block}
+.scan-card .sc-score{font-size:30px;font-weight:800}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#fff;background:rgba(255,255,255,.15);padding:6px 10px;border-radius:99px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2330;color:#fff;padding:10px 16px;border-radius:10px;z-index:100;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.progress{height:8px;background:#e9edf4;border-radius:4px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--pri);width:0;transition:width .2s}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;box-shadow:0 8px 20px rgba(31,111,235,.35)}
+.help li{margin:4px 0}
+.thumbfail{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="scanner">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas class="ov" id="overlay"></canvas>
+  <div class="scan-top">
+    <button class="iconbtn" id="scanClose" aria-label="닫기">✕</button>
+    <b id="scanTitle">스캔</b>
+    <label class="toggle"><input type="checkbox" id="autoSave" checked> 자동 저장</label>
+    <button class="iconbtn" id="torchBtn" aria-label="플래시" title="플래시">🔦</button>
+  </div>
+  <div class="scan-msg" id="scanMsg">카메라 준비 중…</div>
+  <div class="scan-count" id="scanCount"></div>
+  <div class="scan-card" id="scanCard"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="fileInput" accept="image/*,application/pdf" multiple class="hide">
+<input type="file" id="backupInput" accept="application/json,.json" class="hide">
+
+<script>
+/* =====================================================================
+   OMR 엔진 — 기초학력 진단평가 답안지(가로형 레이아웃) 전용
+   기준 마커 18개(3열×6행)를 찾아 원근 보정(호모그래피) 후 마킹을 읽는다.
+   좌표계: 왼쪽 위 마커 중심 (0,0), 오른쪽 아래 마커 중심 (1,1)
+   ===================================================================== */
+const OMR = (() => {
+  const MU = [0, 0.5, 1], MV = [0, 0.2, 0.4, 0.6, 0.8, 1];
+  const RU = 0.0232, RV = 0.0148;           // 답안 원의 반지름(u, v 단위)
+  const DX = 0.0625, DY = 0.04;             // 원 사이 간격
+  const ID_COLS = 5, NUM_Q = 25, NUM_C = 4;
+
+  function idPos(col, d) { return [0.15625 + DX * col, 0.08 + DY * d]; }
+  function qPos(q, c) { // q: 1..25, c: 0..3
+    let x0, y;
+    if (q <= 5) { x0 = 0.15625; y = 0.60 + DY * (q - 1); }
+    else if (q <= 10) { x0 = 0.15625; y = 0.84 + DY * (q - 6); }
+    else if (q <= 15) { x0 = 0.65625; y = 0.04 + DY * (q - 11); }
+    else if (q <= 20) { x0 = 0.65625; y = 0.28 + DY * (q - 16); }
+    else { x0 = 0.65625; y = 0.52 + DY * (q - 21); }
+    return [x0 + DX * c, y];
+  }
+
+  // ---------- 이미지 → 회색조 ----------
+  function grayFromImageData(id) {
+    const { data, width: w, height: h } = id;
+    const g = new Uint8ClampedArray(w * h);
+    for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (data[j] * 77 + data[j + 1] * 150 + data[j + 2] * 29) >> 8;
+    return { g, w, h };
+  }
+  function canvasScaled(src, sw, sh, maxDim) {
+    const s = Math.min(1, maxDim / Math.max(sw, sh));
+    const c = document.createElement('canvas');
+    c.width = Math.round(sw * s); c.height = Math.round(sh * s);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    return { canvas: c, ctx, scale: s };
+  }
+
+  // ---------- 적응형 이진화 ----------
+  function binarize(G) {
+    const { g, w, h } = G;
+    const W = w + 1, I = new Float64Array(W * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let row = 0;
+      for (let x = 0; x < w; x++) { row += g[y * w + x]; I[(y + 1) * W + x + 1] = I[y * W + x + 1] + row; }
+    }
+    const r = Math.max(8, Math.round(Math.max(w, h) / 24));
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+        const sum = I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0];
+        const mean = sum / ((x1 - x0) * (y1 - y0));
+        if (g[y * w + x] < mean * 0.78) out[y * w + x] = 1;
+      }
+    }
+    return out;
+  }
+
+  // ---------- 연결 요소 ----------
+  function blobs(bin, w, h, maxSize) {
+    const lab = new Int32Array(w * h), stack = new Int32Array(w * h);
+    const res = []; let id = 0;
+    for (let p = 0; p < w * h; p++) {
+      if (!bin[p] || lab[p]) continue;
+      id++; let sp = 0; stack[sp++] = p; lab[p] = id;
+      let area = 0, sx = 0, sy = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      while (sp) {
+        const q = stack[--sp], x = q % w, y = (q - x) / w;
+        area++; sx += x; sy += y;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && bin[q - 1] && !lab[q - 1]) { lab[q - 1] = id; stack[sp++] = q - 1; }
+        if (x < w - 1 && bin[q + 1] && !lab[q + 1]) { lab[q + 1] = id; stack[sp++] = q + 1; }
+        if (y > 0 && bin[q - w] && !lab[q - w]) { lab[q - w] = id; stack[sp++] = q - w; }
+        if (y < h - 1 && bin[q + w] && !lab[q + w]) { lab[q + w] = id; stack[sp++] = q + w; }
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, s = Math.max(bw, bh);
+      if (s < 5 || s > maxSize) continue;
+      if (Math.max(bw, bh) / Math.min(bw, bh) > 1.8) continue;
+      if (area / (bw * bh) < 0.5) continue;
+      res.push({ x: sx / area, y: sy / area, sz: Math.sqrt(area), fill: area / (bw * bh) });
+    }
+    return res;
+  }
+
+  // ---------- 마커 열(6개 등간격) 찾기 ----------
+  function findColumns(C) {
+    const n = C.length, chains = [], seen = new Set();
+    function nearest(px, py, tol, ref, used) {
+      // 거리뿐 아니라 크기·채움 정도가 비슷한(=같은 마커 모양) 후보를 고른다
+      let best = -1, bc = Infinity;
+      for (let k = 0; k < n; k++) {
+        if (used.includes(k)) continue;
+        const r = C[k].sz / ref.sz; if (r < 0.7 || r > 1.43) continue;
+        const dx = C[k].x - px, dy = C[k].y - py, d = Math.sqrt(dx * dx + dy * dy);
+        if (d > tol) continue;
+        const cost = (d / tol) ** 2 + 6 * Math.log(r) ** 2 + 8 * (C[k].fill - ref.fill) ** 2;
+        if (cost < bc) { bc = cost; best = k; }
+      }
+      return best;
+    }
+    function walk(a, b, pts) {
+      let prev = a, cur = b;
+      for (let t = 0; t < 10; t++) {
+        const sx = C[cur].x - C[prev].x, sy = C[cur].y - C[prev].y;
+        const k = nearest(C[cur].x + sx, C[cur].y + sy, 0.18 * Math.hypot(sx, sy), C[a], pts);
+        if (k < 0) break;
+        pts.push(k); prev = cur; cur = k;
+      }
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      if (i === j) continue;
+      const r = C[i].sz / C[j].sz; if (r < 0.7 || r > 1.43 || Math.abs(C[i].fill - C[j].fill) > 0.25) continue;
+      const d = Math.hypot(C[i].x - C[j].x, C[i].y - C[j].y) / C[i].sz;
+      if (d < 3 || d > 24) continue;
+      const fwd = [i, j]; walk(i, j, fwd);
+      const back = [j, i]; walk(j, i, back);
+      const all = back.slice(2).reverse().concat(fwd);
+      for (let s = 0; s + 6 <= all.length; s++) { // 주변 글자가 붙어 길어진 경우 6개씩 잘라 후보로
+        const pts = all.slice(s, s + 6);
+        const key = pts.slice().sort((p, q) => p - q).join(',');
+        if (seen.has(key)) continue; seen.add(key);
+        chains.push(pts.map(k => C[k]));
+      }
+      if (chains.length > 400) return chains;
+    }
+    return chains;
+  }
+
+  function pickGrid(chains) {
+    const out = [];
+    for (let a = 0; a < chains.length; a++) for (let b = 0; b < chains.length; b++) {
+      if (a === b) continue;
+      for (const revB of [false, true]) {
+        const A = chains[a], B = revB ? chains[b].slice().reverse() : chains[b];
+        const len = Math.hypot(A[5].x - A[0].x, A[5].y - A[0].y);
+        const sep = Math.hypot(B[0].x - A[0].x, B[0].y - A[0].y) / len;
+        const sep2 = Math.hypot(B[5].x - A[5].x, B[5].y - A[5].y) / len;
+        if (sep < 0.3 || sep > 1.3 || sep2 < 0.3 || sep2 > 1.3) continue;
+        const step = len / 5;
+        // 가운데 열이 학번 칸 테두리와 붙어 안 보일 수 있으므로 바깥 두 열만으로도 후보를 만든다
+        const len2 = Math.hypot(B[5].x - B[0].x, B[5].y - B[0].y);
+        if (len2 / len > 0.6 && len2 / len < 1.67 && Math.abs(sep - sep2) / Math.max(sep, sep2) < 0.5) out.push({ L: A, M: null, R: B, err: 1 + Math.abs(sep - sep2) });
+        for (let c = 0; c < chains.length; c++) {
+          if (c === a || c === b) continue;
+          for (const revC of [false, true]) {
+            const M = revC ? chains[c].slice().reverse() : chains[c];
+            let err = 0;
+            for (let k = 0; k < 6; k++) {
+              const mx = (A[k].x + B[k].x) / 2, my = (A[k].y + B[k].y) / 2;
+              err = Math.max(err, Math.hypot(M[k].x - mx, M[k].y - my));
+            }
+            if (err > 0.35 * step) continue;
+            out.push({ L: A, M, R: B, err: err / step });
+          }
+        }
+      }
+    }
+    out.sort((p, q) => p.err - q.err);
+    return out.slice(0, 40);
+  }
+
+  // ---------- 호모그래피 ----------
+  function solve(A, b) {
+    const n = b.length;
+    for (let i = 0; i < n; i++) {
+      let p = i;
+      for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+      [A[i], A[p]] = [A[p], A[i]];[b[i], b[p]] = [b[p], b[i]];
+      if (Math.abs(A[i][i]) < 1e-12) return null;
+      for (let r = i + 1; r < n; r++) {
+        const f = A[r][i] / A[i][i];
+        for (let c = i; c < n; c++) A[r][c] -= f * A[i][c];
+        b[r] -= f * b[i];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < n; c++) s -= A[i][c] * x[c]; x[i] = s / A[i][i]; }
+    return x;
+  }
+  function fitH(pairs) { // pairs: [u,v,x,y]
+    let sc = 0; for (const p of pairs) sc = Math.max(sc, Math.abs(p[2]), Math.abs(p[3])); sc = sc || 1;
+    const AtA = Array.from({ length: 8 }, () => new Array(8).fill(0)), Atb = new Array(8).fill(0);
+    const add = (row, rhs) => { for (let i = 0; i < 8; i++) { Atb[i] += row[i] * rhs; for (let j = 0; j < 8; j++) AtA[i][j] += row[i] * row[j]; } };
+    for (const [u, v, X, Y] of pairs) {
+      const x = X / sc, y = Y / sc;
+      add([u, v, 1, 0, 0, 0, -u * x, -v * x], x);
+      add([0, 0, 0, u, v, 1, -u * y, -v * y], y);
+    }
+    const h = solve(AtA, Atb); if (!h) return null;
+    return [h[0] * sc, h[1] * sc, h[2] * sc, h[3] * sc, h[4] * sc, h[5] * sc, h[6], h[7], 1];
+  }
+  function apply(H, u, v) {
+    const d = H[6] * u + H[7] * v + H[8];
+    return [(H[0] * u + H[1] * v + H[2]) / d, (H[3] * u + H[4] * v + H[5]) / d];
+  }
+  function scaleH(H, s) { return [H[0] * s, H[1] * s, H[2] * s, H[3] * s, H[4] * s, H[5] * s, H[6], H[7], H[8]]; }
+
+  // ---------- 검출 ----------
+  function detect(G) {
+    const { w, h } = G;
+    const bin = binarize(G);
+    const cands = blobs(bin, w, h, Math.max(w, h) * 0.07);
+    if (cands.length < 18) return { ok: false, reason: '기준 마커(■)를 찾지 못했습니다' };
+    if (cands.length > 700) cands.length = 700;
+    const chains = findColumns(cands);
+    if (chains.length < 3) return { ok: false, reason: '기준 마커가 모두 보이도록 맞춰주세요', cands };
+    const grids = pickGrid(chains);
+    if (!grids.length) return { ok: false, reason: '답안지 전체가 보이도록 맞춰주세요', cands };
+    let best = null;
+    for (const g of grids) {
+      const r = tryGrid(G, bin, g);
+      if (r && (!best || r.score > best.score)) best = r;
+      if (best && best.score > 0.95) break;
+    }
+    if (!best) return { ok: false, reason: '답안지를 화면에 크게, 정면에서 비춰주세요' };
+    if (best.score < 0.8) return { ok: false, score: best.score, reason: '답안지 양식을 확인할 수 없어요. 평평하게 펴고 다시 비춰주세요' };
+    return best;
+  }
+
+  function tryGrid(G, bin, g) {
+    const { w, h } = G;
+    let { L, M, R } = g;
+    const cross = (R[0].x - L[0].x) * (L[5].y - L[0].y) - (R[0].y - L[0].y) * (L[5].x - L[0].x);
+    if (cross < 0) { const t = L; L = R; R = t; }
+    const pts = [];
+    [L, M, R].forEach((col, ci) => col && col.forEach((p, k) => pts.push([MU[ci], MV[k], p.x, p.y])));
+    const H0 = fitH(pts);
+    if (!H0) return null;
+    const H1 = fitH(pts.map(([u, v, x, y]) => [1 - u, 1 - v, x, y]));
+    const span = Math.hypot(L[5].x - L[0].x, L[5].y - L[0].y);
+    let best = null;
+    for (const [H, flipped] of [[H0, false], [H1, true]]) {
+      if (!H) continue;
+      let worst = 0; for (const [u, v, x, y] of pts) { const [px, py] = apply(H, flipped ? 1 - u : u, flipped ? 1 - v : v); worst = Math.max(worst, Math.hypot(px - x, py - y)); }
+      if (worst > span * 0.015) continue;
+      if (markersOk(G, H) < 17) continue;
+      const score = verify(G, H);
+      if (!best || score > best.score) best = { ok: true, H, markers: pts.map(p => [p[2], p[3]]), flipped, span, score };
+    }
+    return best;
+  }
+
+  // 18개 마커 자리가 모두 꽉 찬 검은 사각형인지 확인 (한 칸 밀린 격자를 걸러냄)
+  function markersOk(G, H) {
+    const S = sampler(G);
+    const at = (u, v) => { const [x, y] = apply(H, u, v); return S(x, y); };
+    let ok = 0;
+    for (const u of MU) for (const v of MV) {
+      let s = 0, n = 0;
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { s += at(u + i * 0.0065, v + j * 0.0042); n++; }
+      const ink = s / n;
+      const paper = Math.max(at(u, v + 0.1), at(u, v - 0.1), at(u + (u < 1 ? 0.06 : -0.06), v));
+      if (ink < paper * 0.55) ok++;
+    }
+    return ok;
+  }
+
+  // 예상 위치에 인쇄된 답안 원(테두리)이 실제로 있는지 비율로 확인
+  function verify(G, H) {
+    const S = sampler(G);
+    const at = (u, v) => { const [x, y] = apply(H, u, v); return S(x, y); };
+    const list = [];
+    for (let c = 0; c < ID_COLS; c++) for (let d = 0; d < 10; d++) list.push(idPos(c, d));
+    for (let q = 1; q <= NUM_Q; q++) for (let c = 0; c < NUM_C; c++) list.push(qPos(q, c));
+    let good = 0;
+    for (const [u, v] of list) {
+      // 원 바깥(종이) 밝기: 원 사이 빈칸
+      const out = Math.max(at(u + DX / 2, v), at(u - DX / 2, v), at(u, v + DY / 2), at(u, v - DY / 2));
+      let ring = 0, n = 0;
+      for (let a = 0; a < 12; a++) {
+        const ca = Math.cos(a * Math.PI / 6), sa = Math.sin(a * Math.PI / 6);
+        let mn = 255;
+        for (const k of [0.75, 0.88, 1, 1.12, 1.25]) mn = Math.min(mn, at(u + ca * RU * k, v + sa * RV * k));
+        ring += mn; n++;
+      }
+      ring /= n;
+      const centre = at(u, v);
+      if (ring < out * 0.8 || centre < out * 0.6) good++;
+    }
+    return good / list.length;
+  }
+
+  // ---------- 판독 ----------
+  function sampler(G) {
+    const { g, w, h } = G;
+    return (x, y) => {
+      if (x < 0 || y < 0 || x >= w - 1 || y >= h - 1) return 255;
+      const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, p = yi * w + xi;
+      return (g[p] * (1 - fx) + g[p + 1] * fx) * (1 - fy) + (g[p + w] * (1 - fx) + g[p + w + 1] * fx) * fy;
+    };
+  }
+  function readSheet(G, H, opt = {}) {
+    const thr = opt.threshold ?? 0.35;
+    const S = sampler(G);
+    const at = (u, v) => { const [x, y] = apply(H, u, v); return S(x, y); };
+    function inner(u, v) {
+      let s = 0, n = 0;
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
+        if (i * i + j * j > 9.5) continue;
+        s += at(u + i / 3 * 0.6 * RU, v + j / 3 * 0.6 * RV); n++;
+      }
+      return s / n;
+    }
+    function paper(u0, u1, v) { // 해당 줄의 종이 밝기(상위 백분위)
+      const arr = [];
+      for (let i = 0; i <= 30; i++) for (let j = -3; j <= 3; j++) arr.push(at(u0 - RU * 1.2 + (u1 - u0 + RU * 2.4) * i / 30, v + j / 3 * RV * 1.35));
+      arr.sort((a, b) => a - b);
+      return Math.max(arr[Math.floor(arr.length * 0.85)], 40);
+    }
+    function decide(fills) {
+      const mx = Math.max(...fills);
+      const marked = [];
+      fills.forEach((f, i) => { if (f >= thr && f >= mx * 0.55) marked.push(i + 1); });
+      return marked;
+    }
+    // 학번
+    const idFills = [];
+    for (let col = 0; col < ID_COLS; col++) idFills.push([]);
+    for (let d = 0; d < 10; d++) {
+      const [ua, v] = idPos(0, d), [ub] = idPos(ID_COLS - 1, d);
+      const bg = paper(ua, ub, v);
+      for (let col = 0; col < ID_COLS; col++) { const [u] = idPos(col, d); idFills[col][d] = Math.max(0, 1 - inner(u, v) / bg); }
+    }
+    let id = '';
+    const idDigits = idFills.map(f => { const m = decide(f); return m.length === 1 ? String(m[0] - 1) : '?'; });
+    id = idDigits.join('');
+    // 문항
+    const answers = [], fills = [];
+    for (let q = 1; q <= NUM_Q; q++) {
+      const [ua, v] = qPos(q, 0), [ub] = qPos(q, NUM_C - 1);
+      const bg = paper(ua, ub, v);
+      const f = [];
+      for (let c = 0; c < NUM_C; c++) { const [u] = qPos(q, c); f.push(Math.max(0, 1 - inner(u, v) / bg)); }
+      fills.push(f.map(x => Math.round(x * 100) / 100));
+      answers.push(decide(f));
+    }
+    return { id, idDigits, idFills, answers, fills };
+  }
+
+  // ---------- 보정 이미지 ----------
+  const VIEW = { u0: -0.07, u1: 1.07, v0: -0.06, v1: 1.04, aspect: 1280 / 818.5 };
+  function warp(ctxSrc, W, Hh, H, outW, region = VIEW) {
+    const src = ctxSrc.getImageData(0, 0, W, Hh).data;
+    const pu = outW / (region.u1 - region.u0), pv = pu * VIEW.aspect;
+    const outH = Math.round((region.v1 - region.v0) * pv);
+    const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+    const cx = c.getContext('2d'); const img = cx.createImageData(outW, outH); const d = img.data;
+    for (let y = 0; y < outH; y++) {
+      const v = region.v0 + (y + 0.5) / pv;
+      for (let x = 0; x < outW; x++) {
+        const u = region.u0 + (x + 0.5) / pu;
+        const [sx, sy] = apply(H, u, v);
+        const o = (y * outW + x) * 4;
+        const xi = sx | 0, yi = sy | 0;
+        if (sx < 0 || sy < 0 || xi >= W || yi >= Hh) { d[o] = d[o + 1] = d[o + 2] = 235; d[o + 3] = 255; continue; }
+        const p = (yi * W + xi) * 4;
+        d[o] = src[p]; d[o + 1] = src[p + 1]; d[o + 2] = src[p + 2]; d[o + 3] = 255;
+      }
+    }
+    cx.putImageData(img, 0, 0);
+    return { canvas: c, pu, pv, region };
+  }
+
+  /* 캔버스(또는 이미지) 한 장을 처리 → 판독 결과 */
+  function processSource(src, sw, sh, opt = {}) {
+    const full = canvasScaled(src, sw, sh, opt.maxFull || 2600);
+    const small = canvasScaled(full.canvas, full.canvas.width, full.canvas.height, opt.maxDetect || 1400);
+    const Gs = grayFromImageData(small.ctx.getImageData(0, 0, small.canvas.width, small.canvas.height));
+    const det = detect(Gs);
+    if (!det.ok) return { ok: false, reason: det.reason, thumb: thumbOf(full.canvas) };
+    const H = scaleH(det.H, 1 / small.scale);
+    const Gf = grayFromImageData(full.ctx.getImageData(0, 0, full.canvas.width, full.canvas.height));
+    const r = readSheet(Gf, H, opt);
+    const wv = warp(full.ctx, full.canvas.width, full.canvas.height, H, 560);
+    const nm = warp(full.ctx, full.canvas.width, full.canvas.height, H, 300, { u0: 0.78, u1: 1.32, v0: -0.595, v1: -0.47 });
+    return { ok: true, ...r, view: wv, nameImg: nm.canvas.toDataURL('image/jpeg', 0.7) };
+  }
+  function thumbOf(c) { const t = canvasScaled(c, c.width, c.height, 240); return t.canvas.toDataURL('image/jpeg', 0.6); }
+
+  return { detect, readSheet, processSource, grayFromImageData, canvasScaled, apply, scaleH, qPos, idPos, RU, RV, NUM_Q, NUM_C, VIEW };
+})();
+
+/* =====================================================================
+   저장소 (IndexedDB)
+   ===================================================================== */
+const DB = (() => {
+  let db;
+  function open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('omr-grader', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore('exams', { keyPath: 'id' });
+        const s = d.createObjectStore('results', { keyPath: 'id' }); s.createIndex('examId', 'examId');
+        d.createObjectStore('images', { keyPath: 'id' });
+        d.createObjectStore('meta', { keyPath: 'key' });
+      };
+      r.onsuccess = () => { db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  }
+  const tx = (store, mode, fn) => new Promise((res, rej) => {
+    const t = db.transaction(store, mode), s = t.objectStore(store); const r = fn(s);
+    t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+  });
+  return {
+    open,
+    all: (s) => tx(s, 'readonly', st => st.getAll()),
+    get: (s, k) => tx(s, 'readonly', st => st.get(k)),
+    put: (s, o) => tx(s, 'readwrite', st => st.put(o)),
+    del: (s, k) => tx(s, 'readwrite', st => st.delete(k)),
+    byExam: (id) => tx('results', 'readonly', st => st.index('examId').getAll(id)),
+    clear: (s) => tx(s, 'readwrite', st => st.clear()),
+  };
+})();
+
+/* =====================================================================
+   앱 상태 / 유틸
+   ===================================================================== */
+const SUBJECTS = {
+  '국어': { c: '#2b8ad6', bg: '#e3f1fc' }, '사회': { c: '#c98a00', bg: '#fff3d1' }, '수학': { c: '#4f9a3a', bg: '#e8f5e2' },
+  '과학': { c: '#e0603f', bg: '#fde8e2' }, '영어': { c: '#9b4fc6', bg: '#f3e8fb' }, '기타': { c: '#555f6d', bg: '#eceff3' },
+};
+const S = { exams: [], exam: null, results: [], view: 'home', tab: 'results', roster: {}, settings: { threshold: 0.35 }, sort: { k: 'id', d: 1 }, classFilter: '' };
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const CIRC = ['①', '②', '③', '④'];
+function toast(msg, ms = 1800) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+function fmt(n, d = 1) { return Number.isFinite(n) ? (Math.round(n * 10 ** d) / 10 ** d).toString() : '-'; }
+function splitId(id) { return { grade: id[0] || '?', cls: (id.slice(1, 3) || '').replace(/^0(?=\d)/, ''), num: (id.slice(3, 5) || '').replace(/^0(?=\d)/, '') }; }
+function nameOf(id) { return S.roster[id] || ''; }
+function classKey(id) { return id && !id.includes('?') ? `${id[0]}학년 ${Number(id.slice(1, 3))}반` : '학번 미확인'; }
+
+function newExam() {
+  return { id: uid(), name: '3월 기초학력진단평가', subject: '국어', date: new Date().toISOString().slice(0, 10), numQ: 25, key: Array.from({ length: 25 }, () => []), points: Array(25).fill(4), pass: 60, createdAt: Date.now() };
+}
+function grade(exam, answers) {
+  let score = 0, correct = 0, total = 0, blank = 0, multi = 0;
+  const marks = [];
+  for (let q = 0; q < exam.numQ; q++) {
+    const key = exam.key[q] || [], a = answers[q] || [], pt = Number(exam.points[q]) || 0;
+    total += key.length ? pt : 0;
+    let m;
+    if (!a.length) { blank++; m = 'n'; }
+    else if (a.length > 1) { multi++; m = 'm'; }
+    if (key.length && a.length === 1 && key.includes(a[0])) { score += pt; correct++; m = 'o'; }
+    else if (!m) m = key.length ? 'x' : '-';
+    else if (!key.length) m = '-';
+    marks.push(m);
+  }
+  return { score, correct, total, blank, multi, marks };
+}
+function oxHtml(marks) {
+  return '<span class="ox">' + marks.map((m, i) => (i && i % 5 === 0 ? ' ' : '') + (m === 'o' ? '<span class="o">O</span>' : m === 'x' ? '<span class="x">X</span>' : m === 'm' ? '<span class="x">#</span>' : '<span class="n">·</span>')).join('') + '</span>';
+}
+function beep(ok = true) {
+  try {
+    const ac = beep.ac || (beep.ac = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = ok ? 1320 : 330; g.gain.value = 0.12;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? 0.12 : 0.3));
+  } catch (e) { }
+  if (navigator.vibrate) navigator.vibrate(ok ? 60 : [80, 60, 80]);
+}
+
+async function loadAll() {
+  S.exams = (await DB.all('exams')).sort((a, b) => b.createdAt - a.createdAt);
+  const r = await DB.get('meta', 'roster'); S.roster = r ? r.value : {};
+  const st = await DB.get('meta', 'settings'); if (st) S.settings = { ...S.settings, ...st.value };
+}
+async function openExam(id) {
+  S.exam = S.exams.find(e => e.id === id);
+  S.results = await DB.byExam(id);
+  S.view = 'exam'; S.classFilter = '';
+  render();
+}
+async function saveExam(e) { await DB.put('exams', e); await loadAll(); }
+
+/* =====================================================================
+   화면
+   ===================================================================== */
+function render() {
+  const app = $('#app');
+  if (S.view === 'home') app.innerHTML = viewHome();
+  else if (S.view === 'edit') app.innerHTML = viewEdit();
+  else if (S.view === 'exam') app.innerHTML = viewExam();
+  else if (S.view === 'settings') app.innerHTML = viewSettings();
+  bind();
+  window.scrollTo(0, S._keepScroll || 0); S._keepScroll = 0;
+}
+
+function topbar(title, back, extra = '') {
+  return `<div class="top">${back ? `<button class="iconbtn" data-act="${back}" aria-label="뒤로">←</button>` : ''}<h1>${esc(title)}</h1>${extra}</div>`;
+}
+
+function viewHome() {
+  const cards = S.exams.map(e => {
+    const s = SUBJECTS[e.subject] || SUBJECTS['기타'];
+    const n = e._count ?? '';
+    return `<div class="card examcard" data-open="${e.id}">
+      <div class="badge" style="background:${s.bg};color:${s.c}">${esc(e.subject)}</div>
+      <div class="meta"><b>${esc(e.name)}</b><span class="muted">${esc(e.date)} · ${e.numQ}문항 · 정답 ${e.key.filter(k => k.length).length}/${e.numQ} 입력${n !== '' ? ` · ${n}명 채점` : ''}</span></div>
+      <span class="muted">›</span></div>`;
+  }).join('');
+  return topbar('기초학력 진단평가 OMR 채점기', '', `<button class="iconbtn" data-act="settings" title="설정">⚙️</button>`) + `<main>
+    ${S.exams.length ? cards : `<div class="card empty">
+      <div style="font-size:42px">📝</div>
+      <p><b>아직 만든 평가가 없어요.</b></p>
+      <p class="muted">① 평가를 만들고 정답을 입력한 뒤<br>② 카메라로 답안지를 비추면 자동으로 채점됩니다.</p>
+    </div>`}
+    <div class="card help"><h2>사용 방법</h2><ol class="muted" style="margin:0;padding-left:20px">
+      <li><b>새 평가</b>를 만들고 과목·정답·배점을 입력합니다. (정답을 마킹한 답안지를 스캔해 입력할 수도 있어요)</li>
+      <li><b>카메라 스캔</b>: 답안지 네 모서리의 ■ 표시 18개가 모두 화면에 보이게 비추면 자동으로 찍히고 채점됩니다.</li>
+      <li>스캐너로 스캔한 <b>이미지·PDF</b>를 한꺼번에 불러와 채점할 수도 있어요.</li>
+      <li>학번(학년 1자리·반 2자리·번호 2자리)으로 학생을 구분합니다. 설정에서 명렬표를 넣으면 이름이 표시됩니다.</li>
+      <li>결과·문항 분석을 확인하고 엑셀(CSV)로 내려받으세요. 자료는 이 기기 브라우저에만 저장됩니다.</li>
+    </ol></div>
+  </main>
+  <button class="btn pri big fab" data-act="new">＋ 새 평가</button>`;
+}
+
+function viewEdit() {
+  const e = S.edit;
+  const subj = Object.keys(SUBJECTS).map(k => `<option ${k === e.subject ? 'selected' : ''}>${k}</option>`).join('');
+  const rows = [];
+  for (let q = 0; q < e.numQ; q++) {
+    rows.push(`<div class="keyrow"><span class="qn">${q + 1}</span>${[1, 2, 3, 4].map(c => `<button class="bub ${e.key[q].includes(c) ? 'on' : ''}" data-key="${q},${c}">${c}</button>`).join('')}
+      <input class="pt" type="number" min="0" step="0.5" value="${e.points[q]}" data-pt="${q}" title="배점"><span class="muted">점</span></div>`);
+  }
+  const total = e.points.slice(0, e.numQ).reduce((a, b) => a + Number(b || 0), 0);
+  return topbar(S.exams.some(x => x.id === e.id) ? '평가 수정' : '새 평가', 'cancelEdit') + `<main>
+    <div class="card"><div class="grid2">
+      <div style="grid-column:1/-1"><label class="f">평가 이름</label><input type="text" id="eName" value="${esc(e.name)}"></div>
+      <div><label class="f">과목</label><select id="eSubject">${subj}</select></div>
+      <div><label class="f">시행일</label><input type="date" id="eDate" value="${esc(e.date)}"></div>
+      <div><label class="f">문항 수 (최대 25)</label><input type="number" id="eNumQ" min="1" max="25" value="${e.numQ}"></div>
+      <div><label class="f">기준 점수 (미만이면 '도달 미흡')</label><input type="number" id="ePass" min="0" value="${e.pass}"></div>
+    </div></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">정답 · 배점 <span class="muted">총점 ${fmt(total)}점</span></h2>
+        <button class="btn sm" data-act="scanKey">📷 정답지 스캔</button></div>
+      <div class="row" style="margin-bottom:12px">
+        <input type="text" id="quickKey" class="grow" placeholder="빠른 입력: 예) 3142 2314 1... (숫자만, 0은 정답 없음)" style="flex:1;min-width:200px">
+        <button class="btn sm" data-act="applyQuick">적용</button>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <span class="muted">배점 일괄:</span><input type="number" id="allPt" step="0.5" style="width:80px" value="${e.points[0]}"><button class="btn sm" data-act="applyPt">모두 적용</button>
+        <button class="btn sm" data-act="evenPt">100점 만점 맞추기</button>
+      </div>
+      <p class="muted" style="margin-top:0">번호를 눌러 정답을 고르세요. 복수 정답은 여러 개를 누르면 됩니다(그중 하나만 표시해도 정답).</p>
+      <div class="keygrid">${rows.join('')}</div>
+    </div>
+    <div class="row"><button class="btn pri big grow" data-act="saveEdit">저장</button>
+    ${S.exams.some(x => x.id === e.id) ? `<button class="btn big danger" data-act="delExam">평가 삭제</button>` : ''}</div>
+  </main>`;
+}
+
+function filteredResults() {
+  return S.results.filter(r => !S.classFilter || classKey(r.studentId) === S.classFilter);
+}
+function sortedResults() {
+  const e = S.exam, { k, d } = S.sort;
+  const rows = filteredResults().map(r => ({ r, g: grade(e, r.answers) }));
+  rows.sort((a, b) => {
+    let x, y;
+    if (k === 'score') { x = a.g.score; y = b.g.score; }
+    else if (k === 'name') { x = nameOf(a.r.studentId); y = nameOf(b.r.studentId); }
+    else if (k === 'time') { x = a.r.scannedAt; y = b.r.scannedAt; }
+    else { x = a.r.studentId; y = b.r.studentId; }
+    return (x > y ? 1 : x < y ? -1 : 0) * d;
+  });
+  return rows;
+}
+
+function viewExam() {
+  const e = S.exam, s = SUBJECTS[e.subject] || SUBJECTS['기타'];
+  const keyCount = e.key.slice(0, e.numQ).filter(k => k.length).length;
+  const classes = [...new Set(S.results.map(r => classKey(r.studentId)))].sort();
+  const classSel = classes.length > 1 ? `<select id="classFilter" style="width:auto"><option value="">전체 (${S.results.length}명)</option>${classes.map(c => `<option ${c === S.classFilter ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : '';
+  let body = '';
+  if (S.tab === 'results') body = tabResults();
+  else if (S.tab === 'stats') body = tabStats();
+  return topbar(e.name, 'home', `<button class="iconbtn" data-act="editExam" title="정답·설정 수정">✏️</button>`) + `<main>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><span class="chip" style="background:${s.bg};color:${s.c}">${esc(e.subject)}</span><span class="muted">${esc(e.date)} · ${e.numQ}문항 · 기준 ${e.pass}점</span></div>
+      ${keyCount < e.numQ ? `<p class="tag warn" style="display:block;padding:8px 10px;margin:0 0 12px">정답이 ${e.numQ - keyCount}문항 비어 있어요. ✏️ 버튼으로 입력하세요. (정답이 없는 문항은 채점에서 빠집니다)</p>` : ''}
+      <div class="row">
+        <button class="btn pri big grow" data-act="scan">📷 카메라로 스캔</button>
+        <button class="btn big grow" data-act="upload">🖼️ 이미지·PDF 불러오기</button>
+      </div>
+      <div id="batch"></div>
+    </div>
+    <div class="tabs"><button class="${S.tab === 'results' ? 'on' : ''}" data-tab="results">학생별 결과</button><button class="${S.tab === 'stats' ? 'on' : ''}" data-tab="stats">문항 분석</button></div>
+    <div class="row" style="margin-bottom:12px">${classSel}<span class="grow"></span>
+      <button class="btn sm" data-act="csv">⬇ 결과 CSV</button><button class="btn sm" data-act="csvItem">⬇ 문항분석 CSV</button></div>
+    ${body}
+  </main>`;
+}
+
+function tabResults() {
+  const e = S.exam, rows = sortedResults();
+  if (!rows.length) return `<div class="card empty"><p><b>아직 채점한 답안지가 없어요.</b></p><p class="muted">위의 <b>카메라로 스캔</b> 버튼을 눌러 시작하세요.</p></div>`;
+  const th = (k, t, cls = '') => `<th class="${cls}" data-sort="${k}">${t}${S.sort.k === k ? (S.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  return `<div class="card" style="padding:0"><div class="scroll"><table class="tbl">
+    <thead><tr>${th('id', '학번')}${th('name', '이름')}${th('score', '점수', 'num')}<th class="num">맞힌 수</th><th>문항별 (O 정답 · X 오답 · # 중복 · · 무응답)</th></tr></thead>
+    <tbody>${rows.map(({ r, g }) => {
+      const badId = r.studentId.includes('?') || !/^\d{5}$/.test(r.studentId);
+      return `<tr class="click" data-res="${r.id}">
+      <td><b>${esc(r.studentId)}</b>${badId ? '<span class="tag bad">학번 확인</span>' : ''}</td>
+      <td>${esc(nameOf(r.studentId)) || '<span class="muted">-</span>'}</td>
+      <td class="num"><b>${fmt(g.score)}</b>${g.score < e.pass ? '<span class="tag bad">미흡</span>' : ''}</td>
+      <td class="num">${g.correct}/${e.numQ}${g.multi ? `<span class="tag warn">중복 ${g.multi}</span>` : ''}</td>
+      <td>${oxHtml(g.marks)}</td></tr>`;
+    }).join('')}</tbody></table></div></div>`;
+}
+
+function itemStats(rs) {
+  const e = S.exam;
+  return Array.from({ length: e.numQ }, (_, q) => {
+    const cnt = [0, 0, 0, 0], key = e.key[q] || []; let blank = 0, multi = 0, ok = 0;
+    rs.forEach(r => {
+      const a = r.answers[q] || [];
+      if (!a.length) blank++; else if (a.length > 1) multi++; else cnt[a[0] - 1]++;
+      if (key.length && a.length === 1 && key.includes(a[0])) ok++;
+    });
+    return { q: q + 1, key, cnt, blank, multi, ok, rate: rs.length ? ok / rs.length : 0 };
+  });
+}
+
+function tabStats() {
+  const e = S.exam, rs = filteredResults();
+  if (!rs.length) return `<div class="card empty"><p class="muted">채점 결과가 생기면 통계가 표시됩니다.</p></div>`;
+  const gs = rs.map(r => grade(e, r.answers));
+  const scores = gs.map(g => g.score);
+  const total = gs[0].total || 100;
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const sd = Math.sqrt(scores.reduce((a, b) => a + (b - avg) ** 2, 0) / scores.length);
+  const below = rs.map((r, i) => ({ r, g: gs[i] })).filter(x => x.g.score < e.pass).sort((a, b) => a.g.score - b.g.score);
+  // 점수 분포 (총점의 10% 구간)
+  const bins = Array(10).fill(0);
+  scores.forEach(s => bins[Math.min(9, Math.floor(s / total * 10))]++);
+  const bmax = Math.max(...bins, 1);
+  const hist = `<div class="hist">${bins.map((b, i) => `<div class="col" title="${Math.round(total * i / 10)}~${i === 9 ? Math.round(total) : Math.round(total * (i + 1) / 10) - (total === 100 ? 1 : 0)}점: ${b}명"><span class="c">${b || ''}</span><div class="b" style="height:${b / bmax * 100}%"></div></div>`).join('')}</div>
+    <div class="histx">${bins.map((_, i) => `<span>${Math.round(total * i / 10)}</span>`).join('')}</div>`;
+  const items = itemStats(rs);
+  const sortBy = S.itemSort || 'q';
+  const list = items.slice().sort((a, b) => sortBy === 'rate' ? a.rate - b.rate : a.q - b.q);
+  const rowsHtml = list.map(it => `<tr class="${it.key.length && it.rate < 0.5 ? 'lowrate' : ''}">
+    <td><b>${it.q}</b></td><td>${it.key.map(k => CIRC[k - 1]).join(' ') || '<span class="muted">-</span>'}</td>
+    <td><div class="row" style="flex-wrap:nowrap;gap:8px"><div class="rate" title="정답률 ${fmt(it.rate * 100)}%"><i style="width:${it.rate * 100}%"></i></div><span class="num" style="min-width:44px;text-align:right">${it.key.length ? fmt(it.rate * 100) + '%' : '-'}</span></div></td>
+    ${it.cnt.map((c, i) => `<td class="num"><span class="choice ${it.key.includes(i + 1) ? 'key' : ''}" title="${CIRC[i]} 선택 ${c}명">${Math.round(c / rs.length * 100)}%</span></td>`).join('')}
+    <td class="num">${it.blank || ''}</td><td class="num">${it.multi || ''}</td></tr>`).join('');
+  return `<div class="tiles">
+      <div class="tile"><div class="k">응시 인원</div><div class="v">${rs.length}<small>명</small></div></div>
+      <div class="tile"><div class="k">평균</div><div class="v">${fmt(avg)}<small>점</small></div></div>
+      <div class="tile"><div class="k">표준편차</div><div class="v">${fmt(sd)}</div></div>
+      <div class="tile"><div class="k">최고 / 최저</div><div class="v">${fmt(Math.max(...scores))}<small> / ${fmt(Math.min(...scores))}</small></div></div>
+      <div class="tile"><div class="k">기준(${e.pass}점) 미만</div><div class="v">${below.length}<small>명</small></div></div>
+    </div>
+    <div class="card"><h2>점수 분포 <span class="muted">(${fmt(total)}점 만점, 구간별 인원)</span></h2>${hist}</div>
+    <div class="card" style="padding:0"><div class="row" style="padding:14px 16px 4px"><h2 class="grow" style="margin:0">문항별 정답률 · 선택 비율</h2>
+      <select id="itemSort" style="width:auto"><option value="q" ${sortBy === 'q' ? 'selected' : ''}>문항 순</option><option value="rate" ${sortBy === 'rate' ? 'selected' : ''}>정답률 낮은 순</option></select></div>
+      <p class="muted" style="padding:0 16px">굵은 글씨가 정답 번호입니다. 정답률 50% 미만 문항은 붉게 표시됩니다.</p>
+      <div class="scroll"><table class="tbl"><thead><tr><th>문항</th><th>정답</th><th>정답률</th><th class="num">①</th><th class="num">②</th><th class="num">③</th><th class="num">④</th><th class="num">무응답</th><th class="num">중복</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>
+    <div class="card"><h2>기준 점수 미만 학생 <span class="muted">(${below.length}명)</span></h2>
+      ${below.length ? `<table class="tbl"><tbody>${below.map(({ r, g }) => `<tr class="click" data-res="${r.id}"><td><b>${esc(r.studentId)}</b></td><td>${esc(nameOf(r.studentId))}</td><td class="num">${fmt(g.score)}점</td><td style="white-space:normal">틀린 문항: ${g.marks.map((m, i) => m === 'x' || m === 'm' || (m === 'n' && (e.key[i] || []).length) ? i + 1 : null).filter(Boolean).join(', ')}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">모든 학생이 기준 점수 이상이에요. 🎉</p>'}
+    </div>`;
+}
+
+function viewSettings() {
+  const lines = Object.entries(S.roster).sort().map(([k, v]) => `${k}\t${v}`).join('\n');
+  return topbar('설정', 'home') + `<main>
+    <div class="card"><h2>명렬표 (학번 → 이름)</h2>
+      <p class="muted">엑셀에서 <b>학번</b>과 <b>이름</b> 두 열을 복사해 붙여넣으세요. 학번은 학년 1자리+반 2자리+번호 2자리 (예: 40102).<br>학년·반·번호가 각각 다른 열이라면 그대로 붙여넣어도 됩니다. (예: 4 1 2 김민수)</p>
+      <textarea id="roster" placeholder="40101	김가온&#10;40102	이나래">${esc(lines)}</textarea>
+      <div class="row" style="margin-top:10px"><button class="btn pri" data-act="saveRoster">명렬표 저장</button><span class="muted">${Object.keys(S.roster).length}명 등록됨</span></div>
+    </div>
+    <div class="card"><h2>마킹 인식 민감도</h2>
+      <p class="muted">연하게 칠한 답이 인식되지 않으면 값을 낮추고, 지운 자국이 답으로 잡히면 값을 높이세요. (기본 0.35)</p>
+      <div class="row"><input type="range" id="thr" min="0.15" max="0.6" step="0.01" value="${S.settings.threshold}" class="grow"><b id="thrV">${S.settings.threshold}</b></div>
+      <p class="muted">이미 채점한 답안은 결과 화면에서 각 답안을 열고 <b>다시 판독</b>을 누르면 새 민감도로 다시 읽습니다.</p>
+    </div>
+    <div class="card"><h2>백업 · 복원</h2>
+      <p class="muted">자료는 이 기기의 브라우저에만 저장됩니다. 다른 기기로 옮기거나 보관하려면 백업 파일을 내려받으세요.</p>
+      <div class="row"><button class="btn" data-act="backup">⬇ 백업 파일 받기</button><button class="btn" data-act="restore">⬆ 백업 파일 불러오기</button></div>
+    </div>
+  </main>`;
+}
+
+/* =====================================================================
+   이벤트
+   ===================================================================== */
+function bind() {
+  document.querySelectorAll('[data-open]').forEach(el => el.onclick = () => openExam(el.dataset.open));
+  document.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => { S.tab = el.dataset.tab; render(); });
+  document.querySelectorAll('[data-sort]').forEach(el => el.onclick = () => { const k = el.dataset.sort; S.sort = { k, d: S.sort.k === k ? -S.sort.d : (k === 'score' ? -1 : 1) }; S._keepScroll = scrollY; render(); });
+  document.querySelectorAll('[data-res]').forEach(el => el.onclick = () => openResult(el.dataset.res));
+  document.querySelectorAll('[data-act]').forEach(el => el.onclick = () => ACT[el.dataset.act] && ACT[el.dataset.act](el));
+  const cf = $('#classFilter'); if (cf) cf.onchange = () => { S.classFilter = cf.value; render(); };
+  const is = $('#itemSort'); if (is) is.onchange = () => { S.itemSort = is.value; S._keepScroll = scrollY; render(); };
+  if (S.view === 'edit') bindEdit();
+  const thr = $('#thr'); if (thr) thr.oninput = async () => { S.settings.threshold = Number(thr.value); $('#thrV').textContent = thr.value; await DB.put('meta', { key: 'settings', value: S.settings }); };
+}
+function readEditForm() {
+  const e = S.edit;
+  e.name = $('#eName').value.trim() || '진단평가';
+  e.subject = $('#eSubject').value; e.date = $('#eDate').value;
+  e.pass = Number($('#ePass').value) || 0;
+  document.querySelectorAll('[data-pt]').forEach(i => e.points[+i.dataset.pt] = Number(i.value) || 0);
+}
+function bindEdit() {
+  const e = S.edit;
+  document.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
+    const [q, c] = b.dataset.key.split(',').map(Number);
+    const k = e.key[q]; const i = k.indexOf(c);
+    if (i >= 0) k.splice(i, 1); else { k.push(c); k.sort(); }
+    b.classList.toggle('on', i < 0);
+  });
+  $('#eNumQ').onchange = () => { readEditForm(); e.numQ = Math.max(1, Math.min(25, Number($('#eNumQ').value) || 25)); S._keepScroll = scrollY; render(); };
+  document.querySelectorAll('[data-pt]').forEach(i => i.onchange = () => { readEditForm(); S._keepScroll = scrollY; render(); });
+}
+
+const ACT = {
+  home: () => { S.view = 'home'; refreshCounts(); },
+  settings: () => { S.view = 'settings'; render(); },
+  new: () => { S.edit = newExam(); S.view = 'edit'; render(); },
+  editExam: () => { S.edit = JSON.parse(JSON.stringify(S.exam)); S.view = 'edit'; render(); },
+  cancelEdit: () => { if (S.exam && S.exams.some(x => x.id === S.edit.id)) { S.view = 'exam'; } else S.view = 'home'; render(); },
+  applyQuick: () => {
+    readEditForm();
+    const digits = $('#quickKey').value.replace(/[^0-4]/g, '');
+    if (!digits) return toast('숫자 1~4를 입력하세요');
+    for (let q = 0; q < Math.min(digits.length, S.edit.numQ); q++) S.edit.key[q] = digits[q] === '0' ? [] : [Number(digits[q])];
+    toast(`${Math.min(digits.length, S.edit.numQ)}문항 정답 입력`); S._keepScroll = scrollY; render();
+  },
+  applyPt: () => { readEditForm(); const v = Number($('#allPt').value) || 0; S.edit.points = S.edit.points.map(() => v); S._keepScroll = scrollY; render(); },
+  evenPt: () => { readEditForm(); const v = Math.round(100 / S.edit.numQ * 100) / 100; S.edit.points = S.edit.points.map(() => v); S._keepScroll = scrollY; render(); toast(`문항당 ${v}점`); },
+  saveEdit: async () => {
+    readEditForm();
+    const e = S.edit;
+    while (e.key.length < 25) e.key.push([]);
+    while (e.points.length < 25) e.points.push(4);
+    await saveExam(e);
+    S.exam = S.exams.find(x => x.id === e.id);
+    S.results = await DB.byExam(e.id);
+    S.view = 'exam'; toast('저장했습니다'); render();
+  },
+  delExam: async () => {
+    if (!confirm('이 평가와 채점 결과를 모두 삭제할까요?')) return;
+    const rs = await DB.byExam(S.edit.id);
+    for (const r of rs) { await DB.del('results', r.id); await DB.del('images', r.id); }
+    await DB.del('exams', S.edit.id); await loadAll(); S.view = 'home'; refreshCounts();
+  },
+  scan: () => Scanner.open('student'),
+  scanKey: () => { readEditForm(); Scanner.open('key'); },
+  upload: () => $('#fileInput').click(),
+  csv: () => exportCSV(),
+  csvItem: () => exportItemCSV(),
+  saveRoster: async () => {
+    const out = {};
+    $('#roster').value.split(/\r?\n/).forEach(line => {
+      const t = line.trim().split(/[\t,]+|\s{1,}/).filter(Boolean);
+      if (!t.length) return;
+      if (/^\d{5}$/.test(t[0]) && t[1]) out[t[0]] = t.slice(1).join(' ');
+      else if (t.length >= 4 && /^\d$/.test(t[0]) && /^\d{1,2}$/.test(t[1]) && /^\d{1,2}$/.test(t[2])) out[t[0] + t[1].padStart(2, '0') + t[2].padStart(2, '0')] = t.slice(3).join(' ');
+    });
+    S.roster = out; await DB.put('meta', { key: 'roster', value: out }); toast(`${Object.keys(out).length}명 저장`); render();
+  },
+  backup: async () => {
+    const data = { app: 'omr-grader', v: 1, exams: await DB.all('exams'), results: await DB.all('results'), roster: S.roster, settings: S.settings };
+    download(`OMR채점_백업_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json');
+  },
+  restore: () => $('#backupInput').click(),
+};
+
+async function refreshCounts() {
+  for (const e of S.exams) e._count = (await DB.byExam(e.id)).length;
+  render();
+}
+
+/* ---------- 결과 상세 / 수정 ---------- */
+async function openResult(id, opts = {}) {
+  const r = S.results.find(x => x.id === id); if (!r) return;
+  const img = await DB.get('images', id);
+  const e = S.exam;
+  const work = JSON.parse(JSON.stringify(r));
+  const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => {
+    const g = grade(e, work.answers);
+    const rows = [];
+    for (let q = 0; q < e.numQ; q++) {
+      const a = work.answers[q] || [], key = e.key[q] || [];
+      const mk = g.marks[q];
+      rows.push(`<div class="keyrow"><span class="qn">${q + 1}</span>${[1, 2, 3, 4].map(c => {
+        let cls = '';
+        if (a.includes(c)) cls = mk === 'o' ? 'correct' : key.length ? 'wrong' : 'on';
+        else if (key.includes(c) && mk !== 'o') cls = 'keyhint';
+        return `<button class="bub ${cls}" data-a="${q},${c}">${c}</button>`;
+      }).join('')}<span class="mark ${mk === 'o' ? 'o' : 'x'}">${mk === 'o' ? 'O' : mk === 'x' || mk === 'm' ? 'X' : mk === 'n' && key.length ? '-' : ''}</span></div>`);
+    }
+    m.innerHTML = `<div class="sheet">
+      <div class="row" style="margin-bottom:8px"><h3 class="grow">${esc(work.studentId)} ${esc(nameOf(work.studentId))}</h3><button class="iconbtn" data-x="close">✕</button></div>
+      <div class="review">
+        <div>${img ? `<img src="${img.view}" alt="보정된 답안지">` : '<p class="muted">이미지 없음</p>'}
+          ${img && img.name ? `<p class="muted" style="margin:8px 0 4px">답안지 이름 칸</p><img src="${img.name}" alt="이름 칸">` : ''}</div>
+        <div>
+          <div class="tiles" style="grid-template-columns:1fr 1fr"><div class="tile"><div class="k">점수</div><div class="v">${fmt(g.score)}<small> / ${fmt(g.total)}</small></div></div>
+          <div class="tile"><div class="k">맞힌 문항</div><div class="v">${g.correct}<small> / ${e.numQ}</small></div></div></div>
+          <label class="f">학번 (학년1+반2+번호2)</label>
+          <input type="text" id="rId" inputmode="numeric" maxlength="5" value="${esc(work.studentId)}" style="margin-bottom:12px">
+          <p class="muted" style="margin:0 0 6px">번호를 눌러 학생의 응답을 고칠 수 있어요. 점선 = 정답.</p>
+          <div class="ansedit">${rows.join('')}</div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn pri grow" data-x="save">저장</button>
+            ${img && img.src ? '<button class="btn" data-x="reread">다시 판독</button>' : ''}
+            <button class="btn danger" data-x="del">삭제</button>
+          </div>
+        </div>
+      </div></div>`;
+    m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const [q, c] = b.dataset.a.split(',').map(Number);
+      const a = work.answers[q] = work.answers[q] || [];
+      const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); else { a.push(c); a.sort(); }
+      work.studentId = $('#rId', m).value.trim(); work.edited = true; draw();
+    });
+    m.querySelector('[data-x=close]').onclick = () => m.remove();
+    m.querySelector('[data-x=save]').onclick = async () => {
+      work.studentId = $('#rId', m).value.trim() || work.studentId;
+      const dup = S.results.find(x => x.id !== work.id && x.studentId === work.studentId);
+      if (dup && !confirm(`학번 ${work.studentId} 결과가 이미 있습니다. 기존 결과를 지우고 이것으로 바꿀까요?`)) return;
+      if (dup) { await DB.del('results', dup.id); await DB.del('images', dup.id); }
+      await DB.put('results', work); S.results = await DB.byExam(e.id); m.remove(); toast('저장했습니다'); S._keepScroll = scrollY; render();
+    };
+    m.querySelector('[data-x=del]').onclick = async () => {
+      if (!confirm('이 답안 결과를 삭제할까요?')) return;
+      await DB.del('results', work.id); await DB.del('images', work.id); S.results = await DB.byExam(e.id); m.remove(); S._keepScroll = scrollY; render();
+    };
+    const rr = m.querySelector('[data-x=reread]');
+    if (rr) rr.onclick = async () => {
+      const im = new Image(); im.src = img.src; await im.decode();
+      const res = OMR.processSource(im, im.naturalWidth, im.naturalHeight, { threshold: S.settings.threshold });
+      if (!res.ok) return toast(res.reason);
+      work.answers = res.answers.slice(0, 25); work.fills = res.fills; draw(); toast('다시 판독했습니다. 저장을 눌러 반영하세요.');
+    };
+  };
+  draw();
+  m.onclick = (ev) => { if (ev.target === m) m.remove(); };
+  document.body.appendChild(m);
+}
+
+/* ---------- 결과 저장 공통 ---------- */
+function annotate(res, exam) {
+  // 보정 이미지 위에 채점 표시
+  const { canvas, pu, pv, region } = res.view;
+  const ctx = canvas.getContext('2d');
+  const P = (u, v) => [(u - region.u0) * pu, (v - region.v0) * pv];
+  const r = OMR.RU * pu * 1.15;
+  ctx.lineWidth = 3;
+  for (let q = 1; q <= exam.numQ; q++) {
+    const a = res.answers[q - 1] || [], key = exam.key[q - 1] || [];
+    const ok = key.length && a.length === 1 && key.includes(a[0]);
+    for (let c = 1; c <= 4; c++) {
+      const [x, y] = P(...OMR.qPos(q, c - 1));
+      if (a.includes(c)) { ctx.strokeStyle = !key.length ? '#1f6feb' : ok ? '#1a7f37' : '#cf222e'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); }
+      else if (key.includes(c) && !ok) { ctx.setLineDash([4, 3]); ctx.strokeStyle = '#1a7f37'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    }
+  }
+  ctx.strokeStyle = '#1f6feb';
+  res.idDigits.forEach((d, col) => { if (d === '?') return; const [x, y] = P(...OMR.idPos(col, Number(d))); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); });
+  return canvas.toDataURL('image/jpeg', 0.72);
+}
+async function saveScan(res, srcDataUrl, forcedId) {
+  const e = S.exam;
+  const studentId = forcedId || res.id;
+  const existing = S.results.find(x => x.studentId === studentId && !studentId.includes('?'));
+  const id = existing ? existing.id : uid();
+  const rec = { id, examId: e.id, studentId, answers: res.answers.slice(0, 25), fills: res.fills, scannedAt: Date.now() };
+  await DB.put('results', rec);
+  await DB.put('images', { id, view: annotate(res, e), name: res.nameImg, src: srcDataUrl });
+  S.results = await DB.byExam(e.id);
+  return { rec, replaced: !!existing };
+}
+
+/* ---------- 이미지 / PDF 불러오기 ---------- */
+let pdfjsReady;
+function loadPdfJs() {
+  if (pdfjsReady) return pdfjsReady;
+  pdfjsReady = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(); };
+    s.onerror = () => { pdfjsReady = null; rej(new Error('PDF 도구를 불러오지 못했습니다 (인터넷 연결 확인)')); };
+    document.head.appendChild(s);
+  });
+  return pdfjsReady;
+}
+async function* pagesOf(file) {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    await loadPdfJs();
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const vp = page.getViewport({ scale: 2.4 });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: cx, viewport: vp }).promise;
+      yield { label: `${file.name} p.${p}`, src: c, w: c.width, h: c.height };
+    }
+  } else {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(async () => {
+      const im = new Image(); im.src = URL.createObjectURL(file); await im.decode(); return im;
+    });
+    yield { label: file.name, src: bmp, w: bmp.width || bmp.naturalWidth, h: bmp.height || bmp.naturalHeight };
+  }
+}
+function srcToDataUrl(src, w, h) { const c = OMR.canvasScaled(src, w, h, 1800); return c.canvas.toDataURL('image/jpeg', 0.8); }
+
+async function handleFiles(files) {
+  if (!files.length) return;
+  const box = $('#batch'); if (!box) return;
+  const fails = []; let done = 0, okN = 0, replaced = 0, total = 0, needId = 0;
+  box.innerHTML = `<div style="margin-top:14px"><div class="row"><span class="grow" id="bmsg">처리 중…</span></div><div class="progress" style="margin-top:6px"><i id="bbar"></i></div><div id="bfail"></div></div>`;
+  for (const f of files) {
+    try {
+      for await (const pg of pagesOf(f)) {
+        total++; $('#bmsg').textContent = `처리 중… ${pg.label}`;
+        await new Promise(r => setTimeout(r, 10));
+        const res = OMR.processSource(pg.src, pg.w, pg.h, { threshold: S.settings.threshold });
+        if (!res.ok) { fails.push({ label: pg.label, reason: res.reason, thumb: res.thumb }); continue; }
+        if (res.id === '?????' && res.answers.every(a => !a.length)) { fails.push({ label: pg.label, reason: '아무것도 마킹되지 않은 빈 답안지라 건너뛰었어요' }); continue; }
+        const s = await saveScan(res, srcToDataUrl(pg.src, pg.w, pg.h));
+        okN++; if (s.replaced) replaced++; if (res.id.includes('?')) needId++;
+      }
+    } catch (err) { fails.push({ label: f.name, reason: err.message || '파일을 읽지 못했습니다' }); }
+    $('#bbar').style.width = Math.round(++done / files.length * 100) + '%';
+  }
+  S._keepScroll = scrollY; render();
+  const nb = $('#batch');
+  nb.innerHTML = `<div style="margin-top:14px" class="tag ${fails.length ? 'warn' : 'ok'}" style="display:block">
+    ${okN}장 채점 완료${replaced ? ` (같은 학번 ${replaced}장은 새 결과로 교체)` : ''}${needId ? ` · 학번 확인 필요 ${needId}장` : ''}${fails.length ? ` · 인식 실패 ${fails.length}장` : ''}</div>
+    ${fails.map(x => `<div class="row" style="margin-top:8px">${x.thumb ? `<img class="thumbfail" src="${x.thumb}">` : ''}<div><b>${esc(x.label)}</b><br><span class="muted">${esc(x.reason)}</span></div></div>`).join('')}`;
+  nb.firstElementChild.style.display = 'block'; nb.firstElementChild.style.padding = '8px 10px';
+}
+
+/* ---------- 내보내기 ---------- */
+function download(name, text, type = 'text/csv') {
+  const blob = new Blob([type === 'text/csv' ? '﻿' + text : text], { type: type + ';charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const csvCell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+function exportCSV() {
+  const e = S.exam, rows = sortedResults();
+  if (!rows.length) return toast('내보낼 결과가 없어요');
+  const head = ['학번', '학년', '반', '번호', '이름', '점수', '맞힌 수', '도달 여부', ...Array.from({ length: e.numQ }, (_, i) => `${i + 1}번`), ...Array.from({ length: e.numQ }, (_, i) => `${i + 1}번 정오`)];
+  const lines = [head];
+  rows.forEach(({ r, g }) => {
+    const s = splitId(r.studentId);
+    lines.push([r.studentId, s.grade, s.cls, s.num, nameOf(r.studentId), g.score, g.correct, g.score >= e.pass ? '도달' : '미흡',
+      ...Array.from({ length: e.numQ }, (_, q) => (r.answers[q] || []).join('/')),
+      ...g.marks.map(m => m === 'o' ? 'O' : m === 'x' || m === 'm' ? 'X' : m === 'n' ? '무응답' : '')]);
+  });
+  lines.push([]); lines.push(['정답', '', '', '', '', '', '', '', ...e.key.slice(0, e.numQ).map(k => k.join('/'))]);
+  download(`${e.name}_${e.subject}_결과.csv`, lines.map(l => l.map(csvCell).join(',')).join('\r\n'));
+}
+function exportItemCSV() {
+  const e = S.exam, rs = filteredResults();
+  if (!rs.length) return toast('내보낼 결과가 없어요');
+  const lines = [['문항', '정답', '배점', '정답률(%)', '①', '②', '③', '④', '무응답', '중복', '응시']];
+  itemStats(rs).forEach(it => lines.push([it.q, it.key.join('/'), e.points[it.q - 1], fmt(it.rate * 100), ...it.cnt, it.blank, it.multi, rs.length]));
+  download(`${e.name}_${e.subject}_문항분석.csv`, lines.map(l => l.map(csvCell).join(',')).join('\r\n'));
+}
+
+/* =====================================================================
+   카메라 스캐너
+   ===================================================================== */
+const Scanner = (() => {
+  let stream, track, mode = 'student', running = false, timer, stable = 0, lastQuad = null, paused = false, waitClear = false, lastId = null, missCount = 0, count = 0, torch = false;
+  const video = $('#video'), ov = $('#overlay'), msg = $('#scanMsg'), card = $('#scanCard');
+  const work = document.createElement('canvas');
+
+  async function open(m) {
+    mode = m; count = 0; paused = false; waitClear = false; stable = 0; lastQuad = null;
+    $('#scanTitle').textContent = mode === 'key' ? '정답지 스캔' : `${S.exam.name} · ${S.exam.subject}`;
+    $('#autoSave').parentElement.style.display = mode === 'key' ? 'none' : '';
+    $('#scanCount').textContent = '';
+    card.classList.remove('on');
+    $('#scanner').classList.add('on');
+    msg.textContent = '카메라 준비 중…';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    } catch (err) {
+      msg.textContent = '카메라를 사용할 수 없어요 (권한·HTTPS 확인)';
+      return;
+    }
+    video.srcObject = stream; track = stream.getVideoTracks()[0];
+    track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => { });
+    await video.play().catch(() => { });
+    running = true; loop();
+  }
+  function close() {
+    running = false; clearTimeout(timer);
+    if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+    $('#scanner').classList.remove('on'); card.classList.remove('on');
+    if (S.view === 'exam') { S._keepScroll = scrollY; render(); }
+  }
+  function fitOverlay() {
+    const r = ov.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+    if (ov.width !== Math.round(r.width * dpr)) { ov.width = Math.round(r.width * dpr); ov.height = Math.round(r.height * dpr); }
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const s = Math.min(ov.width / vw, ov.height / vh);
+    return { s, ox: (ov.width - vw * s) / 2, oy: (ov.height - vh * s) / 2 };
+  }
+  function drawOverlay(det, scale, color) {
+    const ctx = ov.getContext('2d'); const { s, ox, oy } = fitOverlay();
+    ctx.clearRect(0, 0, ov.width, ov.height);
+    if (!det || !det.ok) return;
+    const k = s / scale;
+    const P = (u, v) => { const [x, y] = OMR.apply(det.H, u, v); return [ox + x * k, oy + y * k]; };
+    ctx.lineWidth = 4 * (devicePixelRatio || 1); ctx.strokeStyle = color; ctx.fillStyle = color + '33';
+    ctx.beginPath(); [[-.04, -.03], [1.04, -.03], [1.04, 1.03], [-.04, 1.03]].forEach(([u, v], i) => { const [x, y] = P(u, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color;
+    det.markers.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(ox + x * k, oy + y * k, 5 * (devicePixelRatio || 1), 0, 7); ctx.fill(); });
+  }
+  function loop() {
+    if (!running) return;
+    timer = setTimeout(loop, 120);
+    if (paused || !video.videoWidth) return;
+    const { canvas, ctx, scale } = OMR.canvasScaled(video, video.videoWidth, video.videoHeight, 900);
+    const G = OMR.grayFromImageData(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    const det = OMR.detect(G);
+    if (!det.ok) {
+      drawOverlay(null); stable = 0; lastQuad = null; missCount++;
+      if (waitClear && missCount > 3) waitClear = false;
+      msg.textContent = waitClear ? '다음 답안지를 비춰주세요' : '■ 표시 18개가 모두 보이게 비춰주세요';
+      return;
+    }
+    missCount = 0;
+    if (waitClear) {
+      const r = OMR.readSheet(G, det.H, { threshold: S.settings.threshold });
+      if (r.id !== lastId) waitClear = false;
+      else { drawOverlay(det, scale, '#9aa6b8'); msg.textContent = '저장됨 · 다음 답안지로 바꿔주세요'; return; }
+    }
+    const q = [OMR.apply(det.H, 0, 0), OMR.apply(det.H, 1, 1)];
+    const moved = lastQuad ? Math.max(Math.hypot(q[0][0] - lastQuad[0][0], q[0][1] - lastQuad[0][1]), Math.hypot(q[1][0] - lastQuad[1][0], q[1][1] - lastQuad[1][1])) : 1e9;
+    lastQuad = q;
+    stable = moved < det.span * 0.02 ? stable + 1 : 0;
+    drawOverlay(det, scale, '#2ecc71');
+    msg.textContent = '인식 중… 움직이지 마세요';
+    if (stable >= 2) capture();
+  }
+  function capture() {
+    paused = true; stable = 0;
+    work.width = video.videoWidth; work.height = video.videoHeight;
+    work.getContext('2d').drawImage(video, 0, 0);
+    const res = OMR.processSource(work, work.width, work.height, { threshold: S.settings.threshold, maxDetect: 1400 });
+    if (!res.ok) { paused = false; return; }
+    beep(true);
+    const src = srcToDataUrl(work, work.width, work.height);
+    if (mode === 'key') return showKey(res);
+    showStudent(res, src);
+  }
+  function showKey(res) {
+    const e = S.edit;
+    const txt = res.answers.slice(0, e.numQ).map((a, i) => `${i + 1}.${a.length ? a.join('/') : '-'}`).join('  ');
+    card.innerHTML = `<b>정답지 인식 결과</b><p class="muted" style="line-height:1.7">${txt}</p>
+      <div class="row"><button class="btn grow" id="kRetry">다시 스캔</button><button class="btn pri grow" id="kApply">정답으로 적용</button></div>`;
+    card.classList.add('on');
+    $('#kRetry').onclick = () => { card.classList.remove('on'); paused = false; };
+    $('#kApply').onclick = () => {
+      for (let q = 0; q < e.numQ; q++) e.key[q] = (res.answers[q] || []).slice();
+      close(); S.view = 'edit'; render(); toast('스캔한 정답을 적용했어요. 확인 후 저장하세요.');
+    };
+  }
+  async function showStudent(res, src) {
+    const e = S.exam, g = grade(e, res.answers);
+    const auto = $('#autoSave').checked && !res.id.includes('?');
+    const exists = S.results.some(r => r.studentId === res.id);
+    const body = (saved) => `<div class="row" style="align-items:flex-start">
+        <div class="grow"><div class="muted">학번</div><div style="font-size:20px;font-weight:800">${esc(res.id)} ${esc(nameOf(res.id))}</div>
+          ${res.id.includes('?') ? '<div class="tag bad">학번 마킹을 확인하세요 (? = 인식 안 됨)</div>' : ''}
+          ${exists && !saved ? '<div class="tag warn">이미 채점한 학번 — 저장하면 교체됩니다</div>' : ''}</div>
+        <div style="text-align:right"><div class="sc-score">${fmt(g.score)}<small class="muted" style="font-size:14px"> / ${fmt(g.total)}</small></div><div class="muted">${g.correct}/${e.numQ} 정답${g.multi ? ` · 중복 ${g.multi}` : ''}</div></div></div>
+      <div style="margin:8px 0">${oxHtml(g.marks)}</div>`;
+    card.classList.add('on');
+    if (auto) {
+      const s = await saveScan(res, src);
+      count++; $('#scanCount').textContent = `이번에 ${count}장 채점`;
+      card.innerHTML = body(true) + `<div class="row"><span class="tag ok">${s.replaced ? '교체 저장됨' : '저장됨'}</span><span class="grow"></span><button class="btn sm danger" id="sUndo">취소</button><button class="btn sm" id="sOpen">수정</button></div>`;
+      lastId = res.id; waitClear = true; paused = false;
+      $('#sUndo').onclick = async () => { await DB.del('results', s.rec.id); await DB.del('images', s.rec.id); S.results = await DB.byExam(e.id); count--; $('#scanCount').textContent = `이번에 ${count}장 채점`; card.classList.remove('on'); waitClear = false; toast('삭제했습니다'); };
+      $('#sOpen').onclick = () => { close(); openResult(s.rec.id); };
+      clearTimeout(showStudent._h); showStudent._h = setTimeout(() => card.classList.remove('on'), 4000);
+    } else {
+      card.innerHTML = body(false) + `<div class="row"><input type="text" id="sId" inputmode="numeric" maxlength="5" value="${esc(res.id.replace(/\?/g, ''))}" placeholder="학번 5자리" style="width:120px">
+        <span class="grow"></span><button class="btn" id="sRetry">다시</button><button class="btn pri" id="sSave">저장</button></div>`;
+      clearTimeout(showStudent._h);
+      $('#sRetry').onclick = () => { card.classList.remove('on'); paused = false; };
+      $('#sSave').onclick = async () => {
+        const id = $('#sId').value.trim();
+        if (!/^\d{5}$/.test(id)) return toast('학번 5자리를 입력하세요');
+        await saveScan(res, src, id); count++; $('#scanCount').textContent = `이번에 ${count}장 채점`;
+        card.classList.remove('on'); lastId = res.id; waitClear = true; paused = false; toast('저장했습니다');
+      };
+    }
+  }
+  $('#scanClose').onclick = close;
+  $('#torchBtn').onclick = async () => { if (!track) return; torch = !torch; try { await track.applyConstraints({ advanced: [{ torch }] }); } catch (e) { toast('이 기기에서는 플래시를 켤 수 없어요'); } };
+  return { open, close };
+})();
+
+/* ---------- 시작 ---------- */
+$('#fileInput').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; handleFiles(f); };
+$('#backupInput').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (d.app !== 'omr-grader') throw 0;
+    if (!confirm(`평가 ${d.exams.length}개, 결과 ${d.results.length}건을 불러올까요? (같은 항목은 덮어씁니다. 답안 이미지는 백업에 포함되지 않습니다)`)) return;
+    for (const x of d.exams) await DB.put('exams', x);
+    for (const x of d.results) await DB.put('results', x);
+    if (d.roster) { S.roster = { ...S.roster, ...d.roster }; await DB.put('meta', { key: 'roster', value: S.roster }); }
+    await loadAll(); S.view = 'home'; refreshCounts(); toast('복원했습니다');
+  } catch (err) { toast('백업 파일이 아니에요'); }
+};
+(async () => { await DB.open(); await loadAll(); refreshCounts(); })();
+</script>
+</body>
+</html>
